@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   test:
-    uses: pezkuwichain/pezkuwi-wallet-android/.github/workflows/android_build.yml@main
+    uses: ./.github/workflows/android_build.yml
     with:
       branch: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.head_ref }}
       gradlew-command: assembleDevelop
@@ -27,10 +27,11 @@ jobs:
   # The Play build goes through R8; the develop build above does not. This builds the same rules into a
   # debug-signed APK, so a class R8 renames or strips shows here and its mapping can be measured.
   r8:
-    uses: pezkuwichain/pezkuwi-wallet-android/.github/workflows/android_build.yml@main
+    uses: ./.github/workflows/android_build.yml
     with:
       branch: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.head_ref }}
       gradlew-command: assembleReleaseTest
       run-tests: false
       upload-name: apk-r8
+      apk-retention-days: 7
     secrets: inherit
