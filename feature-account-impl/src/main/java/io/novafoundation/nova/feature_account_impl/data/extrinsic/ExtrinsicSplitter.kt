@@ -10,6 +10,7 @@ import io.novafoundation.nova.feature_account_api.data.extrinsic.ExtrinsicSplitt
 import io.novafoundation.nova.feature_account_api.data.extrinsic.SplitCalls
 import io.novafoundation.nova.runtime.ext.requireGenesisHash
 import io.novafoundation.nova.runtime.extrinsic.CustomTransactionExtensions
+import io.novafoundation.nova.runtime.extrinsic.extensions.chargeTransactionPaymentFor
 import io.novafoundation.nova.runtime.extrinsic.multi.CallBuilder
 import io.novafoundation.nova.runtime.multiNetwork.ChainRegistry
 import io.novafoundation.nova.runtime.multiNetwork.chain.model.Chain
@@ -27,7 +28,6 @@ import io.novasama.substrate_sdk_android.runtime.extrinsic.BatchMode
 import io.novasama.substrate_sdk_android.runtime.extrinsic.ExtrinsicVersion
 import io.novasama.substrate_sdk_android.runtime.extrinsic.builder.ExtrinsicBuilder
 import io.novasama.substrate_sdk_android.runtime.extrinsic.signer.SendableExtrinsic
-import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.ChargeTransactionPayment
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckGenesis
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckMortality
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckSpecVersion
@@ -154,7 +154,7 @@ internal class RealExtrinsicSplitter @Inject constructor(
         ).apply {
             setTransactionExtension(CheckMortality(Era.Immortal, genesisHash))
             setTransactionExtension(CheckGenesis(chain.requireGenesisHash().fromHex()))
-            setTransactionExtension(ChargeTransactionPayment(BigInteger.ZERO))
+            setTransactionExtension(chargeTransactionPaymentFor(BigInteger.ZERO, runtime))
             setTransactionExtension(CheckMetadataHash(CheckMetadataHashMode.Disabled))
             setTransactionExtension(CheckSpecVersion(0))
             setTransactionExtension(CheckTxVersion(0))
