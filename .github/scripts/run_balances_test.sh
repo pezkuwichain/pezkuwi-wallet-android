@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 adb devices
 
+APP=io.pezkuwichain.wallet.debug
+
+# The AVD is restored from a cache that was saved after an earlier run, so it still holds the
+# app that run installed, signed with that runner's debug key. Installing over it fails with
+# INSTALL_FAILED_UPDATE_INCOMPATIBLE, and the tests then ran against that old build instead of
+# the one under test. Remove both packages first, and stop if either install fails.
+adb -s emulator-5554 uninstall "$APP" >/dev/null 2>&1 || true
+adb -s emulator-5554 uninstall "$APP.test" >/dev/null 2>&1 || true
+
 # Install debug app
-adb -s emulator-5554 install app/debug/app-debug.apk
+adb -s emulator-5554 install app/debug/app-debug.apk || { echo "::error::could not install the app under test"; exit 1; }
 
 # Install instrumental tests
-adb -s emulator-5554 install app/androidTest/debug/app-debug-androidTest.apk
+adb -s emulator-5554 install app/androidTest/debug/app-debug-androidTest.apk || { echo "::error::could not install the test APK"; exit 1; }
 
 # Run tests
 adb logcat -c
