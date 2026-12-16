@@ -123,21 +123,3 @@ jobs:
         with:
           token: ${{ secrets.ACTIONS_DEPLOY_KEY }}
           keep-reports-history: 30
-
-  telegram-notification:
-    needs: [report]
-    runs-on: ubuntu-latest
-    if: failure()
-    steps:
-      - name: Notify Telegram channel
-        uses: appleboy/telegram-action@master
-        with:
-          to: ${{ secrets.TELEGRAM_TO }}
-          token: ${{ secrets.TELEGRAM_TOKEN }}
-          format: html
-          message: |
-            💸 Balances tests failed.
-
-            Test Results: https://pezkuwichain.github.io/balances_test_result/${{ github.run_number }}/index.html
-
-            Github run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
