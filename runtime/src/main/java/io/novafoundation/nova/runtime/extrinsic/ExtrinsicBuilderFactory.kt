@@ -2,6 +2,7 @@ package io.novafoundation.nova.runtime.extrinsic
 
 import io.novafoundation.nova.common.utils.orZero
 import io.novafoundation.nova.runtime.ext.requireGenesisHash
+import io.novafoundation.nova.runtime.extrinsic.extensions.chargeTransactionPaymentFor
 import io.novafoundation.nova.runtime.extrinsic.metadata.MetadataShortenerService
 import io.novafoundation.nova.runtime.multiNetwork.ChainRegistry
 import io.novafoundation.nova.runtime.multiNetwork.chain.model.Chain
@@ -10,7 +11,6 @@ import io.novasama.substrate_sdk_android.extensions.fromHex
 import io.novasama.substrate_sdk_android.runtime.extrinsic.BatchMode
 import io.novasama.substrate_sdk_android.runtime.extrinsic.ExtrinsicVersion
 import io.novasama.substrate_sdk_android.runtime.extrinsic.builder.ExtrinsicBuilder
-import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.ChargeTransactionPayment
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckGenesis
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckMortality
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckSpecVersion
@@ -51,7 +51,7 @@ class ExtrinsicBuilderFactory(
             ).apply {
                 setTransactionExtension(CheckMortality(mortality.era, mortality.blockHash.fromHex()))
                 setTransactionExtension(CheckGenesis(chain.requireGenesisHash().fromHex()))
-                setTransactionExtension(ChargeTransactionPayment(chain.additional?.defaultTip.orZero()))
+                setTransactionExtension(chargeTransactionPaymentFor(chain.additional?.defaultTip.orZero(), runtime))
                 setTransactionExtension(CheckMetadataHash(metadataProof.checkMetadataHash))
                 setTransactionExtension(CheckSpecVersion(metadataProof.usedVersion.specVersion))
                 setTransactionExtension(CheckTxVersion(metadataProof.usedVersion.transactionVersion))

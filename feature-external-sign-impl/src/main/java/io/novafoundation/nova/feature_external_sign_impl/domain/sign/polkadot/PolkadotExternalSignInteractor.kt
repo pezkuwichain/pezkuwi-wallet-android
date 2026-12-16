@@ -39,6 +39,7 @@ import io.novafoundation.nova.runtime.ext.anyAddressToAccountId
 import io.novafoundation.nova.runtime.ext.utilityAsset
 import io.novafoundation.nova.runtime.extrinsic.CustomTransactionExtensions
 import io.novafoundation.nova.runtime.extrinsic.extensions.ChargeAssetTxPayment.Companion.chargeAssetTxPayment
+import io.novafoundation.nova.runtime.extrinsic.extensions.chargeTransactionPaymentFor
 import io.novafoundation.nova.runtime.extrinsic.metadata.MetadataShortenerService
 import io.novafoundation.nova.runtime.multiNetwork.ChainRegistry
 import io.novafoundation.nova.runtime.multiNetwork.chain.model.Chain
@@ -55,7 +56,6 @@ import io.novasama.substrate_sdk_android.runtime.extrinsic.ExtrinsicVersion
 import io.novasama.substrate_sdk_android.runtime.extrinsic.builder.ExtrinsicBuilder
 import io.novasama.substrate_sdk_android.runtime.extrinsic.signer.SendableExtrinsic
 import io.novasama.substrate_sdk_android.runtime.extrinsic.signer.SignerPayloadRaw
-import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.ChargeTransactionPayment
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckGenesis
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckMortality
 import io.novasama.substrate_sdk_android.runtime.extrinsic.v5.transactionExtension.extensions.CheckSpecVersion
@@ -225,7 +225,7 @@ class PolkadotExternalSignInteractor(
             ExtrinsicBuilder(runtime, ExtrinsicVersion.V4, BatchMode.BATCH_ALL).apply {
                 setTransactionExtension(CheckMortality(era, blockHash))
                 setTransactionExtension(CheckGenesis(genesisHash))
-                setTransactionExtension(ChargeTransactionPayment(tip))
+                setTransactionExtension(chargeTransactionPaymentFor(tip, runtime))
                 setTransactionExtension(CheckMetadataHash(actualMetadataHash.checkMetadataHash))
                 setTransactionExtension(CheckSpecVersion(specVersion))
                 setTransactionExtension(CheckTxVersion(transactionVersion))
