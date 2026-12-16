@@ -11,11 +11,12 @@ permissions:
 
 jobs:
   build-app:
-    uses: pezkuwichain/pezkuwi-wallet-android/.github/workflows/android_build.yml@main
+    uses: ./.github/workflows/android_build.yml
     with:
       branch: ${{ github.head_ref || github.ref_name || 'main' }}
       gradlew-command: assembleDebug
       upload-name: develop-apk
+      apk-retention-days: 3
       run-tests: false
       build-debug-tests: true
       free-disk-space: true

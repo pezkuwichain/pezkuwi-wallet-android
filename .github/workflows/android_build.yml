@@ -27,6 +27,11 @@ on:
         required: false
         type: string
         default: "apk"
+      apk-retention-days:
+        description: "Days to keep the APK artifact. 0 = repository default (90). Test and PR builds pass a short value; mapping and native symbols always keep the default, since crash reports need them."
+        required: false
+        type: number
+        default: 0
       build-debug-tests:
         required: false
         type: boolean
@@ -292,6 +297,7 @@ jobs:
           name: ${{ inputs.upload-name }}
           path: app/build/outputs/apk/
           if-no-files-found: ignore
+          retention-days: ${{ inputs.apk-retention-days }}
 
       - name: ➡️ Upload bundle artifacts
         if: ${{ !startsWith(inputs.gradlew-command, 'false') }}
