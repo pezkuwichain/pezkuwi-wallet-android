@@ -32,6 +32,7 @@ android {
 
 dependencies {
     implementation coroutinesDep
+    implementation bouncyCastleDep
     implementation project(':runtime')
     implementation project(":common")
 

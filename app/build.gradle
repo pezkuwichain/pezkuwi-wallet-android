@@ -316,6 +316,7 @@ dependencies {
     implementation coroutinesDep
 
     testImplementation project(':test-shared')
+    testImplementation bouncyCastleDep
 
     implementation insetterDep
 
