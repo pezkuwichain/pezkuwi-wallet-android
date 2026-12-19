@@ -255,6 +255,14 @@ allprojects {
         exclude group: 'org.bouncycastle', module: 'bcprov-jdk15on'
     }
 
+    // bcprov-jdk18on and jspecify both ship this OSGi bundle manifest, which breaks
+    // mergeJavaResource in the app and in every module's androidTest APK. Unused on Android.
+    ['com.android.application', 'com.android.library'].each { pluginId ->
+        pluginManager.withPlugin(pluginId) {
+            android.packagingOptions.resources.excludes.add('META-INF/versions/9/OSGI-INF/MANIFEST.MF')
+        }
+    }
+
     repositories {
         google()
         mavenCentral()

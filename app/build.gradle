@@ -141,8 +141,6 @@ android {
         resources.excludes.add("META-INF/versions/9/previous-compilation-data.bin")
         resources.excludes.add("META-INF/DEPENDENCIES")
         resources.excludes.add("META-INF/NOTICE.md")
-        // OSGi bundle metadata shipped by both bcprov-jdk18on and jspecify; unused on Android
-        resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
         // Use 16KB-aligned libsqlcipher.so from jniLibs instead of AAR's 4KB-aligned version
         jniLibs.pickFirsts.add("**/libsqlcipher.so")
         // Store native libs uncompressed and 16KB-aligned for Android 15+ compatibility
