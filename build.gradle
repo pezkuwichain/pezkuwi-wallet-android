@@ -47,7 +47,7 @@ buildscript {
         robolectricVersion = '4.1'
         allureVersion = '2.4.0'
 
-        bouncyCastleVersion = '1.70'
+        bouncyCastleVersion = '1.80.2'
 
         web3jVersion = '4.9.5'
 
@@ -149,7 +149,7 @@ buildscript {
         navigationFragmentDep = "androidx.navigation:navigation-fragment-ktx:$navControllerVersion"
         navigationUiDep = "androidx.navigation:navigation-ui-ktx:$navControllerVersion"
 
-        bouncyCastleDep = "org.bouncycastle:bcprov-jdk15on:$bouncyCastleVersion"
+        bouncyCastleDep = "org.bouncycastle:bcprov-jdk18on:$bouncyCastleVersion"
 
         retrofitDep = "com.squareup.retrofit2:retrofit:$retrofitVersion"
         interceptorVersion = "com.squareup.okhttp3:logging-interceptor:$okhttpVersion"
@@ -248,6 +248,13 @@ buildscript {
 }
 
 allprojects {
+    // bcprov-jdk15on is the discontinued pre-1.71 artifact; bcprov-jdk18on is its successor with the
+    // same packages. substrate-sdk-android >= 2.12 ships jdk18on, so any transitive jdk15on would
+    // duplicate every org.bouncycastle class.
+    configurations.configureEach {
+        exclude group: 'org.bouncycastle', module: 'bcprov-jdk15on'
+    }
+
     repositories {
         google()
         mavenCentral()
