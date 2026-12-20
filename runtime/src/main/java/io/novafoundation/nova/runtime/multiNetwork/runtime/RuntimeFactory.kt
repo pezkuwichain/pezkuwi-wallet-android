@@ -7,6 +7,7 @@ import io.novafoundation.nova.core_db.dao.ChainDao
 import io.novafoundation.nova.runtime.multiNetwork.chain.model.TypesUsage
 import io.novafoundation.nova.runtime.multiNetwork.runtime.types.custom.pezkuwi.PezkuwiPathTypeMapping
 import io.novafoundation.nova.runtime.multiNetwork.runtime.types.custom.vote.SiVoteTypeMapping
+import io.novafoundation.nova.runtime.multiNetwork.runtime.types.custom.DuplicatePathRuntimeCallTypeMapping
 import io.novasama.substrate_sdk_android.runtime.RuntimeSnapshot
 import io.novasama.substrate_sdk_android.runtime.definitions.TypeDefinitionParser.parseBaseDefinitions
 import io.novasama.substrate_sdk_android.runtime.definitions.TypeDefinitionParser.parseNetworkVersioning
@@ -172,7 +173,8 @@ class RuntimeFactory(
 
     // NOTE: Don't use PezkuwiExtrinsicTypeMapping here - its aliases create broken TypeReferences.
     // Instead, addPezkuwiTypeAliases() handles copying actual type instances in the RuntimeFactory.
-    private fun allSiTypeMappings() = SiTypeMapping.default() + PezkuwiPathTypeMapping() + SiVoteTypeMapping()
+    private fun allSiTypeMappings() = SiTypeMapping.default() + PezkuwiPathTypeMapping() + SiVoteTypeMapping() +
+        DuplicatePathRuntimeCallTypeMapping()
 
     /**
      * For Pezkuwi chains that use pezsp_* type paths, copy the actual type instances
