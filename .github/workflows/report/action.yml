@@ -20,18 +20,71 @@ runs:
         ref: gh-pages
         path: gh-pages
 
-    - name: Allure Report action
-      uses: simple-elf/allure-report-action@master
+    # Runs the Allure command line on the runner. The Docker action used before built its
+    # image on every run from a public.ecr.aws base image; that registry answered
+    # "429 Too Many Requests" often enough to turn runs red whose tests had passed.
+    - name: Generate Allure report
       if: always()
-      with:
-        allure_results: allure-results
-        allure_history: allure-history
-        keep_reports: ${{ inputs.keep-reports-history }}
-        github_repo: balances_test_result
-        github_repo_owner: pezkuwichain
+      shell: bash
+      env:
+        ALLURE_VERSION: 2.44.0
+        ALLURE_SHA256: 7021a90828c00cd6ec992027cce48e8a94bd87fad43d0c2dcac4795cadc178d7
+        KEEP_REPORTS: ${{ inputs.keep-reports-history }}
+        PAGES_URL: https://pezkuwichain.github.io/balances_test_result
+        RUN_NUM: ${{ github.run_number }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        RUN_ID: ${{ github.run_id }}
+      run: |
+        set -euo pipefail
 
+        archive="$RUNNER_TEMP/allure.tgz"
+        curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+          --output "$archive" \
+          "https://repo.maven.apache.org/maven2/io/qameta/allure/allure-commandline/$ALLURE_VERSION/allure-commandline-$ALLURE_VERSION.tgz"
+        echo "$ALLURE_SHA256  $archive" | sha256sum --check
+        tar -xzf "$archive" -C "$RUNNER_TEMP"
+        allure="$RUNNER_TEMP/allure-$ALLURE_VERSION/bin/allure"
+
+        mkdir -p gh-pages allure-history
+        cp -r gh-pages/. allure-history
+
+        # Keep the newest reports only. Each report is a directory named by its run number.
+        count=$(ls allure-history | wc -l)
+        keep=$((KEEP_REPORTS + 1))
+        if (( count > keep )); then
+          (
+            cd allure-history
+            rm -rf index.html last-history
+            ls | sort -n | grep -v CNAME | head -n -$((keep - 2)) | xargs -r rm -r
+          )
+        fi
+
+        {
+          echo "<!DOCTYPE html><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0; URL=$PAGES_URL/$RUN_NUM/index.html\">"
+          echo "<meta http-equiv=\"Pragma\" content=\"no-cache\"><meta http-equiv=\"Expires\" content=\"0\">"
+        } > allure-history/index.html
+
+        cat > allure-results/executor.json <<JSON
+        {"name":"GitHub Actions","type":"github","reportName":"Allure Report with history",
+        "url":"$PAGES_URL",
+        "reportUrl":"$PAGES_URL/$RUN_NUM",
+        "buildUrl":"$RUN_URL",
+        "buildName":"GitHub Actions Run #$RUN_ID","buildOrder":"$RUN_NUM"}
+        JSON
+
+        if [ -d gh-pages/last-history ]; then
+          mkdir -p allure-results/history
+          cp -r gh-pages/last-history/. allure-results/history
+        fi
+
+        "$allure" generate --clean allure-results -o allure-report
+
+        mkdir -p "allure-history/$RUN_NUM" allure-history/last-history
+        cp -r allure-report/. "allure-history/$RUN_NUM"
+        cp -r allure-report/history/. allure-history/last-history
+
+    # No `if: always()`: when the report was not generated there is nothing to publish.
     - name: Deploy report to Github Pages
-      if: always()
       uses: peaceiris/actions-gh-pages@v4
       with:
         deploy_key: ${{ inputs.token }}
