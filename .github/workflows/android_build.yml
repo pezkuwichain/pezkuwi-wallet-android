@@ -203,6 +203,7 @@ jobs:
             cp ./app/src/release/google-services.json ./app/src/releaseGithub/google-services.json
 
       - name: 🔧 Install dependencies
+        id: install
         uses: ./.github/workflows/install/
 
       - name: 🧪 Run tests
@@ -250,6 +251,17 @@ jobs:
           :app:assembleDebugAndroidTest
           :core-db:assembleDebugAndroidTest
           :bindings:hydra-dx-math:assembleDebugAndroidTest
+
+      # Only a build that resolved every dependency may save the cache; see the
+      # install action.
+      - name: Save Gradle cache
+        if: ${{ steps.install.outputs.gradle-cache-hit != 'true' && !startsWith(inputs.gradlew-command, 'false') }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.install.outputs.gradle-cache-key }}
 
       # Play rejects updates whose 64-bit native libraries are not aligned for 16 KB
       # memory pages. Nothing in the build says so — a misaligned .so only surfaces as a
