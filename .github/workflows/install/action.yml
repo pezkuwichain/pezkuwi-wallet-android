@@ -1,5 +1,12 @@
 name: Install dependencies for Android build
 description: Contains all dependencies for Android build
+outputs:
+  gradle-cache-key:
+    description: Key of the Gradle dependency cache for this tree
+    value: ${{ steps.gradle-cache-key.outputs.key }}
+  gradle-cache-hit:
+    description: "'true' when the Gradle dependency cache was restored from that exact key"
+    value: ${{ steps.gradle-cache.outputs.cache-hit }}
 runs:
   using: "composite"
   steps:
@@ -8,7 +15,25 @@ runs:
       with:
         distribution: 'temurin'
         java-version: '17'
-        cache: 'gradle'
+
+    # The Gradle cache is only restored here. setup-java's own `cache: gradle` lets
+    # whichever job finishes first save it, and never saves again once the key
+    # exists: the ktlint job won, so every build restored a cache holding the build
+    # plugins only and fetched some 550 POMs and 420 artifacts on each run, until
+    # Maven Central answered 429. The full build saves it (android_build.yml).
+    - name: Gradle cache key
+      id: gradle-cache-key
+      run: echo "key=gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}" >> "$GITHUB_OUTPUT"
+      shell: bash
+
+    - name: Restore Gradle cache
+      id: gradle-cache
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ steps.gradle-cache-key.outputs.key }}
 
     - name: Setup Android SDK
       uses: android-actions/setup-android@v3
