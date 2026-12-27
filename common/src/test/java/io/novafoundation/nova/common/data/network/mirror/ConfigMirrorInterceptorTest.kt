@@ -7,9 +7,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -21,6 +26,9 @@ class ConfigMirrorInterceptorTest {
 
     private var now = 0L
     private val hits = mutableListOf<String>()
+
+    /** Responses handed out and not closed yet. The real network allows one per call. */
+    private var openResponses = 0
 
     /** What each host does, standing in for the network: a status code, or null for a connection failure. */
     private val hosts = mutableMapOf<String, Int?>()
@@ -55,6 +63,28 @@ class ConfigMirrorInterceptorTest {
         hosts["cdn.jsdelivr.net"] = 200
 
         assertEquals("cdn.jsdelivr.net", fetch(RAW))
+    }
+
+    @Test
+    fun `an outage answer followed by unreachable mirrors is a failure, not a crash`() {
+        hosts["raw.githubusercontent.com"] = 429
+
+        val result = runCatching { fetch(RAW) }
+
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(listOf(RAW, CDN, FASTLY), hits)
+        assertEquals(0, openResponses)
+    }
+
+    @Test
+    fun `when every source is in outage the last answer is returned`() {
+        hosts["raw.githubusercontent.com"] = 503
+        hosts["cdn.jsdelivr.net"] = 503
+        hosts["fastly.jsdelivr.net"] = 429
+
+        assertNull(fetch(RAW))
+        assertEquals(listOf(RAW, CDN, FASTLY), hits)
+        assertEquals(0, openResponses)
     }
 
     @Test
@@ -111,6 +141,12 @@ class ConfigMirrorInterceptorTest {
     private fun fakeNetwork(request: Request): Response {
         hits += request.url.toString()
 
+        // OkHttp's own rule, word for word. It is enforced below the application interceptors, where this
+        // fake never reaches, and it is an IllegalStateException: on a device it ends the process.
+        check(openResponses == 0) {
+            "cannot make a new request because the previous response is still open: please call response.close()"
+        }
+
         val code = hosts[request.url.host] ?: throw IOException("unreachable: ${request.url.host}")
 
         return Response.Builder()
@@ -118,7 +154,25 @@ class ConfigMirrorInterceptorTest {
             .protocol(Protocol.HTTP_1_1)
             .code(code)
             .message("")
-            .body(request.url.host.toResponseBody("text/plain".toMediaType()))
+            .body(trackedBody(request.url.host))
             .build()
+    }
+
+    private fun trackedBody(content: String): ResponseBody {
+        openResponses++
+
+        val source = object : ForwardingSource(Buffer().writeUtf8(content)) {
+            private var closed = false
+
+            override fun close() {
+                if (!closed) {
+                    closed = true
+                    openResponses--
+                }
+                super.close()
+            }
+        }
+
+        return source.buffer().asResponseBody("text/plain".toMediaType(), content.length.toLong())
     }
 }
