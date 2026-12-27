@@ -54,7 +54,6 @@ class ConfigMirrorInterceptor(
         val available = candidates.filterNot { isDown(it.url.host) }.ifEmpty { candidates }
 
         var lastFailure: IOException? = null
-        var lastOutage: Response? = null
 
         for ((index, candidate) in available.withIndex()) {
             val isLast = index == available.lastIndex
@@ -67,18 +66,20 @@ class ConfigMirrorInterceptor(
                 continue
             }
 
-            if (!isOutage(response) || isLast) {
-                if (!isOutage(response)) downUntil.remove(candidate.url.host)
-                lastOutage?.close()
+            if (!isOutage(response)) {
+                downUntil.remove(candidate.url.host)
                 return response
             }
 
+            if (isLast) return response
+
             markDown(candidate.url.host)
-            lastOutage?.close()
-            lastOutage = response
+            // OkHttp allows one open response per call. Asking the next source with this one still open
+            // is an IllegalStateException, not an IOException, and it takes the process down.
+            response.close()
+            lastFailure = IOException("${candidate.url.host} answered ${response.code} for ${request.url}")
         }
 
-        lastOutage?.let { return it }
         throw lastFailure ?: IOException("No source answered for ${request.url}")
     }
 
